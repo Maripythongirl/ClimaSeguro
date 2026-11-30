@@ -43,6 +43,9 @@ ESTADOS = [
     ("SE", "Sergipe"),
     ("TO", "Tocantins")
 ]
+# Mesma lista, mas em formato de dicionário: {"AC": "Acre", "AL": "Alagoas", ...}
+ESTADOS_DICT = dict(ESTADOS)
+
 
 
 # Busca as cidades no IBGE
