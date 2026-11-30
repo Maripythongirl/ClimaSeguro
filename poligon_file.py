@@ -319,18 +319,22 @@ def new_region():
     return city_position.new_city()
 
 
-def main(region, index, city, estate):
-    region = new_region(city, estate)
+def criar_mapa(city, estate):
+    region = city_position.new_city(city, estate)
+    if not region or not region.get("features"):
+        return None
+
+    index = 0
     result = define_region_features(region, index)
     polygon_vertices, region_properties, geometry_type = result
 
-    geo_map = generate_map(region, index)  # Cria o mapa
+    geo_map = generate_map(region, index)
 
     polygon_layer = folium.FeatureGroup(name="Região selecionada")
     polygon_layer.add_to(geo_map)
 
-    all_polygon_layer = folium.FeatureGroup(name="Todas as regiões")
-    all_polygon_layer.add_to(geo_map)
+    make_polygon(polygon_vertices, region_properties,
+                 polygon_layer, geometry_type)
 
     folium.LayerControl().add_to(geo_map)
-    update_temperature(region, index, region_properties)
+    return geo_map
