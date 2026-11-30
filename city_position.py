@@ -62,9 +62,6 @@ def get_location(city, estate):
     if locations and locations.get("features"):
         for location in locations["features"]:
             update_temperature(location)
-        with open("poligon2.geojson", "w", encoding="UTF-8") as file:
-            geojson.dump(locations, file,
-                         ensure_ascii=False, indent=4)
         return locations
     else:
         print("Localização não encontrada")
