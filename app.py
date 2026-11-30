@@ -1,6 +1,7 @@
 # Importa ferramentas do Flask
 from flask import Flask, render_template, request, redirect, url_for, flash
 import requests  # Permite acessar APIs
+import poligon_file
 
 from voluntarios import (  # Importa funções de outro arquivo
     carregar_projetos,  # Carrega as ações
@@ -197,7 +198,21 @@ def participar(projeto_id):
         flash("Sua inscrição foi registrada!")  # Confirma a inscrição
 
     return redirect(url_for("voluntarios"))  # Volta para a página
+    
+# Página do mapa
+@app.route("/mapa")
+def mapa():
+    cidade = request.args.get("cidade", "Timbó")
+    uf = request.args.get("uf", "SC")
 
+    nome_estado = dict(ESTADOS).get(uf)  # transforma a lista em dicionário pra achar o nome
+    geo_map = poligon_file.criar_mapa(cidade, nome_estado)
+
+    if geo_map is None:
+        return render_template("mapa.html", mapa=None, cidade=cidade,
+                               erro="Cidade não encontrada")
+
+    return render_template("mapa.html", mapa=geo_map._repr_html_(), cidade=cidade)
 
 if __name__ == "__main__":  # Verifica se o arquivo foi iniciado
     print("Clima Seguro iniciado!")  # Mostra uma mensagem
