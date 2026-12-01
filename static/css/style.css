@@ -1,0 +1,337 @@
+/* =========================================================
+   CLIMA SEGURO - estilo do site
+   Ideia visual: mapa escuro em tela cheia (inspirado no Windy.com)
+   com "cartões de vidro" flutuando por cima.
+   ========================================================= */
+
+/* ---------- 1. Cores do projeto (variáveis CSS) ----------
+   Definimos as cores uma vez só aqui em cima.
+   Se quiser mudar a cor de destaque, é só trocar --destaque. */
+:root {
+    --fundo: #0f172a;          /* azul-marinho bem escuro (fundo) */
+    --fundo-claro: #1e293b;    /* azul-marinho um pouco mais claro (cards) */
+    --destaque: #0ea5e9;       /* ciano (botões, links, ícones) */
+    --texto: #e2e8f0;          /* texto claro */
+    --texto-suave: #94a3b8;    /* texto secundário, cinza-azulado */
+
+    /* Cores da Defesa Civil para os níveis de alerta */
+    --nivel-normal: #22c55e;   /* verde   - normal */
+    --nivel-atencao: #eab308;  /* amarelo - atenção */
+    --nivel-alerta: #f97316;   /* laranja - alerta */
+    --nivel-maximo: #ef4444;   /* vermelho - alerta máximo */
+
+    --altura-navbar: 64px;
+}
+
+body {
+    background-color: var(--fundo);
+    color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+.text-destaque { color: var(--destaque) !important; }
+.text-suave    { color: var(--texto-suave) !important; }
+
+/* ---------- 2. Barra de navegação ---------- */
+.navbar-clima {
+    height: var(--altura-navbar);
+    background-color: rgba(15, 23, 42, 0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(14, 165, 233, 0.25);
+}
+.navbar-clima .nav-link { color: var(--texto-suave); border-radius: 8px; }
+.navbar-clima .nav-link:hover { color: var(--texto); }
+.navbar-clima .nav-link.active {
+    color: #fff;
+    background-color: rgba(14, 165, 233, 0.18);
+}
+/* No celular o menu aberto precisa de fundo (senão fica transparente) */
+@media (max-width: 991px) {
+    .navbar-clima { height: auto; }
+    .navbar-clima .navbar-collapse {
+        background-color: var(--fundo);
+        padding: 0.5rem;
+        border-radius: 8px;
+    }
+}
+
+/* ---------- 3. EFEITO VIDRO ("glass") ----------
+   É o efeito dos cards do Windy: fundo escuro semitransparente
+   + desfoque (blur) do que está atrás. Use a classe "vidro" em
+   qualquer elemento para ganhar esse visual. */
+.vidro {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px); /* para o Safari */
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    color: var(--texto);
+}
+
+/* ---------- 4. Botão principal ---------- */
+.btn-destaque {
+    background-color: var(--destaque);
+    border-color: var(--destaque);
+    color: #fff;
+    font-weight: 600;
+}
+.btn-destaque:hover,
+.btn-destaque:focus {
+    background-color: #0284c7;
+    border-color: #0284c7;
+    color: #fff;
+}
+
+/* ---------- 5. Página inicial (estilo "Heroes" do Bootstrap) ---------- */
+.hero {
+    min-height: 100vh;
+    padding-top: var(--altura-navbar);
+    display: flex;
+    align-items: center;
+    /* Duas camadas: primeiro um degradê escuro, depois a foto.
+       O degradê deixa o texto legível em cima de qualquer imagem. */
+    background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.95) 100%),
+        url("../img/fundo.jpg") center / cover no-repeat,
+        var(--fundo);
+}
+.hero h1 { font-weight: 800; letter-spacing: -0.5px; }
+.hero .form-control,
+.hero .form-select {
+    background-color: rgba(30, 41, 59, 0.9);
+    border-color: rgba(148, 163, 184, 0.3);
+    color: var(--texto);
+}
+.hero .form-control::placeholder { color: var(--texto-suave); }
+.hero .form-control:focus,
+.hero .form-select:focus {
+    border-color: var(--destaque);
+    box-shadow: 0 0 0 0.2rem rgba(14, 165, 233, 0.25);
+}
+
+/* ---------- 6. Página do mapa (estilo "Dashboard") ---------- */
+/* O mapa ocupa a tela toda, abaixo da navbar */
+.area-mapa {
+    position: fixed;
+    top: var(--altura-navbar);
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+/* O Folium gera uma div que precisa crescer até 100% */
+.area-mapa > div,
+.area-mapa iframe,
+.area-mapa .folium-map {
+    width: 100% !important;
+    height: 100% !important;
+}
+/* Truque do Folium: o _repr_html_() vem com um "padding-bottom: 60%".
+   Isso força a ocupar a altura toda. */
+.area-mapa > div > div { height: 100% !important; padding-bottom: 0 !important; }
+
+/* Painéis que flutuam em cima do mapa */
+.painel-flutuante {
+    position: absolute;
+    z-index: 1000;            /* acima do mapa (o Leaflet usa até ~800) */
+}
+.painel-topo {
+    top: calc(var(--altura-navbar) + 16px);
+    left: 60px;               /* deixa livre o botão de zoom (+/-) do mapa */
+    right: 16px;
+    max-width: 640px;
+}
+.painel-lateral {
+    top: calc(var(--altura-navbar) + 16px);
+    right: 60px;              /* deixa livre o botão de camadas do mapa */
+    width: 320px;
+    max-height: calc(100vh - var(--altura-navbar) - 32px);
+    overflow-y: auto;
+}
+.painel-rodape {
+    left: 16px;
+    bottom: 24px;
+}
+/* No celular os painéis saem de cima do mapa e vão para baixo dele */
+@media (max-width: 991px) {
+    .area-mapa { position: relative; top: 0; height: 60vh; margin-top: var(--altura-navbar); }
+    .painel-flutuante { position: static; width: auto; max-width: none; max-height: none; margin: 12px; }
+}
+
+/* Cards de previsão (Manhã, Tarde, Noite, Madrugada) */
+.card-previsao {
+    text-align: center;
+    padding: 0.75rem 0.5rem;
+}
+.card-previsao .icone { font-size: 1.8rem; color: var(--destaque); }
+.card-previsao .temperatura { font-size: 1.4rem; font-weight: 700; }
+.card-previsao .periodo {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--texto-suave);
+}
+
+/* Cards de alerta: borda colorida do lado esquerdo */
+.card-alerta {
+    border-left: 6px solid var(--nivel-normal);
+    padding: 0.9rem 1rem;
+    margin-bottom: 0.75rem;
+}
+.card-alerta.normal  { border-left-color: var(--nivel-normal); }
+.card-alerta.atencao { border-left-color: var(--nivel-atencao); }
+.card-alerta.alerta  { border-left-color: var(--nivel-alerta); }
+.card-alerta.maximo  { border-left-color: var(--nivel-maximo); }
+
+/* Etiquetas (badges) com as mesmas cores */
+.badge-nivel { font-weight: 700; color: #0f172a; }
+.badge-nivel.normal  { background-color: var(--nivel-normal); }
+.badge-nivel.atencao { background-color: var(--nivel-atencao); }
+.badge-nivel.alerta  { background-color: var(--nivel-alerta); }
+.badge-nivel.maximo  { background-color: var(--nivel-maximo); color: #fff; }
+
+/* Legenda das cores do mapa */
+.legenda .bolinha {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+/* ---------- 7. Página de voluntários (estilo "Album") ---------- */
+.cabecalho-pagina {
+    padding-top: calc(var(--altura-navbar) + 3rem);
+    padding-bottom: 2rem;
+    background: linear-gradient(180deg, var(--fundo-claro) 0%, var(--fundo) 100%);
+}
+.card-projeto {
+    background-color: var(--fundo-claro);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.card-projeto:hover {
+    transform: translateY(-4px);
+    border-color: var(--destaque);
+}
+/* Faixa colorida no topo do card, no lugar de uma foto */
+.card-projeto .capa {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: #fff;
+    background: linear-gradient(135deg, #0ea5e9 0%, #1e3a8a 100%);
+}
+.card-projeto .capa.verde   { background: linear-gradient(135deg, #22c55e 0%, #14532d 100%); }
+.card-projeto .capa.laranja { background: linear-gradient(135deg, #f97316 0%, #7c2d12 100%); }
+
+/* Rodapé simples */
+.rodape {
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+    color: var(--texto-suave);
+    font-size: 0.9rem;
+}
+
+/* ---------- 8. PÁGINA DE VOLUNTÁRIOS (CSS da colega, em cores escuras) ----------
+   Era o <style> do voluntarios.html dela. Toda regra começa com
+   .pagina-voluntarios para valer SÓ nesta página (senão o "button",
+   o "input" etc. mudariam o site inteiro). */
+.pagina-voluntarios {
+    /* espaço para a navbar fixa lá em cima */
+    padding: calc(var(--altura-navbar) + 2rem) 0 3rem;
+}
+.pagina-voluntarios .container { max-width: 900px; }
+
+.pagina-voluntarios h1 { color: var(--texto); text-align: center; font-weight: 700; }
+.pagina-voluntarios h2 { color: var(--destaque); font-size: 1.4rem; }
+
+.pagina-voluntarios .introducao {
+    text-align: center;
+    color: var(--texto-suave);
+    margin-bottom: 25px;
+}
+
+/* Os blocos brancos dela viram cartões de "vidro" */
+.pagina-voluntarios .bloco {
+    background-color: rgba(30, 41, 59, 0.75);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    padding: 25px;
+    margin-top: 22px;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+.pagina-voluntarios label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+    color: var(--texto);
+}
+
+.pagina-voluntarios input,
+.pagina-voluntarios select,
+.pagina-voluntarios textarea {
+    width: 100%;
+    padding: 12px;
+    margin-top: 7px;
+    background-color: var(--fundo);
+    color: var(--texto);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 8px;
+    font-size: 15px;
+}
+.pagina-voluntarios input:focus,
+.pagina-voluntarios select:focus,
+.pagina-voluntarios textarea:focus {
+    outline: none;
+    border-color: var(--destaque);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
+}
+.pagina-voluntarios textarea { min-height: 100px; resize: vertical; }
+/* deixa o ícone do calendário claro no fundo escuro */
+.pagina-voluntarios input[type="date"] { color-scheme: dark; }
+
+.pagina-voluntarios button {
+    background-color: var(--destaque);
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    margin-top: 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+}
+.pagina-voluntarios button:hover { background-color: #0284c7; }
+
+/* Cada ação publicada */
+.pagina-voluntarios .acao {
+    background-color: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-left: 4px solid var(--nivel-normal);
+    padding: 18px;
+    border-radius: 10px;
+    margin-top: 18px;
+}
+.pagina-voluntarios .acao h3 { color: var(--texto); margin-top: 0; font-size: 1.2rem; }
+
+.pagina-voluntarios .mensagem {
+    background-color: rgba(14, 165, 233, 0.15);
+    border: 1px solid rgba(14, 165, 233, 0.4);
+    color: var(--texto);
+    padding: 13px;
+    margin-top: 12px;
+    border-radius: 8px;
+}
+.pagina-voluntarios .vazio     { color: var(--texto-suave); line-height: 1.6; }
+.pagina-voluntarios .local     { color: var(--nivel-normal); font-weight: bold; }
+.pagina-voluntarios .subtitulo { color: var(--texto-suave); line-height: 1.5; }
+
+/* ---------- 9. Página inicial: borda dos dias com alerta ---------- */
+.card-previsao.dia-atencao { border-color: var(--nivel-atencao); }
+.card-previsao.dia-maximo  { border-color: var(--nivel-maximo); }

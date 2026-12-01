@@ -1,0 +1,112 @@
+{#
+  ====================================================================
+  PÁGINA INICIAL (modelo "Heroes" do Bootstrap)
+
+  Variáveis que a rota "/" (função inicio) manda:
+    - cidade : cidade pesquisada (começa com "Timbó")
+    - uf     : sigla do estado (começa com "SC")
+    - dias   : lista de dias, cada um com data, min, max, chuva e alerta
+    - erro   : mensagem de erro (só quando dá errado)
+
+  O formulário usa method="GET" porque a rota lê com request.args.
+  ====================================================================
+#}
+{% extends "base.html" %}
+
+{% block conteudo %}
+<section class="hero">
+    <div class="container py-5">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-9">
+
+                <span class="badge rounded-pill text-bg-dark border border-info-subtle mb-3 px-3 py-2">
+                    <i class="bi bi-shield-check text-destaque"></i>
+                    Previsão do tempo e alertas de desastres
+                </span>
+                <h1 class="display-4 mb-3">
+                    {% if cidade %}
+                        Clima em <span class="text-destaque">{{ cidade }}</span>
+                    {% else %}
+                        Veja a previsão do tempo em sua cidade!
+                    {% endif %}
+                </h1>
+                <p class="lead text-suave mb-4">
+                    Escolha seu estado e sua cidade para ver a previsão,
+                    os alertas de chuva e as áreas de risco perto de você.
+                </p>
+
+                <!-- ============ FORMULÁRIO ============ -->
+                <form method="GET" action="{{ url_for('inicio') }}" class="vidro p-3 p-md-4 text-start">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label for="uf" class="form-label small text-suave">Estado</label>
+                            <select id="uf" name="uf" class="form-select form-select-lg" required>
+                                {#
+                                  A rota não manda a lista de estados, então as siglas
+                                  ficam escritas aqui. O "selected" deixa marcada a UF pesquisada.
+                                #}
+                                {% for sigla in ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"] %}
+                                    <option value="{{ sigla }}" {% if sigla == uf %}selected{% endif %}>{{ sigla }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cidade" class="form-label small text-suave">Cidade</label>
+                            <input type="text" id="cidade" name="cidade"
+                                   class="form-control form-control-lg"
+                                   placeholder="Ex.: Timbó" value="{{ cidade or '' }}" required>
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-destaque btn-lg">
+                                <i class="bi bi-search"></i> Buscar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- ============ ERRO ============ -->
+                {% if erro %}
+                <div class="alert alert-danger mt-3 d-flex align-items-center gap-2 text-start" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <div>{{ erro }}</div>
+                </div>
+                {% endif %}
+
+                <!-- ============ PREVISÃO DOS PRÓXIMOS DIAS ============ -->
+                {% if dias %}
+                <div class="mt-4 text-start">
+                    <h2 class="h5 mb-3"><i class="bi bi-cloud-sun text-destaque"></i> Previsão para os próximos dias</h2>
+
+                    <div class="row g-2">
+                        {% for dia in dias %}
+                        <div class="col-6 col-md-3">
+                            {# Se o dia tem alerta, a borda fica amarela (atencao) ou vermelha (maximo) #}
+                            <div class="vidro card-previsao h-100 {% if dia.chuva >= 50 %}dia-maximo{% elif dia.alerta %}dia-atencao{% endif %}">
+                                <div class="periodo">{{ dia.data }}</div>
+                                <i class="bi {% if dia.chuva >= 20 %}bi-cloud-rain-heavy{% elif dia.chuva > 0 %}bi-cloud-drizzle{% else %}bi-sun{% endif %} icone"></i>
+                                <div class="temperatura">{{ dia.max|round|int }}°C</div>
+                                <small class="text-suave">mín. {{ dia.min|round|int }}°C</small><br>
+                                <small class="text-suave"><i class="bi bi-droplet"></i> {{ dia.chuva }} mm</small>
+                                {% if dia.alerta %}
+                                <small class="d-block text-warning mt-1">
+                                    <i class="bi bi-exclamation-triangle-fill"></i> {{ dia.alerta }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('mapa', cidade=cidade, uf=uf) }}" class="btn btn-outline-info">
+                            <i class="bi bi-map"></i> Ver mapa de risco
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

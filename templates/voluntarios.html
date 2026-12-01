@@ -1,0 +1,397 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Voluntários | Clima Seguro{% endblock %}
+
+{% block conteudo %}
+<div class="pagina-voluntarios">
+<div class="container">
+    <h1>🌱 Voluntários do Clima Seguro</h1>
+
+    <p class="introducao">
+        Conecte-se a pessoas que querem cuidar do meio ambiente!
+        Encontre ações ambientais ou publique uma oportunidade
+        de voluntariado na sua cidade.
+    </p>
+
+
+    <!-- MENSAGENS DO FLASK -->
+
+    {% with mensagens = get_flashed_messages() %}
+
+        {% if mensagens %}
+
+            {% for mensagem in mensagens %}
+
+                <div class="mensagem">
+                    {{ mensagem }}
+                </div>
+
+            {% endfor %}
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    <!-- SELEÇÃO DE ESTADO E CIDADE -->
+
+    <div class="bloco">
+
+        <h2>📍 Encontre ações na sua região</h2>
+
+        <p class="subtitulo">
+            Primeiro, escolha seu estado e depois sua cidade
+            para encontrar as oportunidades disponíveis.
+        </p>
+
+
+        <!-- FORMULÁRIO PARA ESCOLHER O ESTADO -->
+
+        <form method="GET" action="{{ url_for('voluntarios') }}">
+
+            <label for="estado">
+                Estado:
+            </label>
+
+            <select name="estado" id="estado" required>
+
+                <option value="">
+                    Selecione seu estado
+                </option>
+
+                {% for sigla, nome in estados|dictsort %}
+
+                    <option value="{{ sigla }}"
+                        {% if estado_selecionado == sigla %}selected{% endif %}>
+
+                        {{ nome }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit">
+                Carregar cidades
+            </button>
+
+        </form>
+
+
+        <!-- FORMULÁRIO PARA ESCOLHER A CIDADE -->
+
+        {% if municipios %}
+
+            <form method="GET" action="{{ url_for('voluntarios') }}">
+
+                <input
+                    type="hidden"
+                    name="estado"
+                    value="{{ estado_selecionado }}"
+                >
+
+                <label for="cidade">
+                    Cidade:
+                </label>
+
+                <input
+                    type="text"
+                    name="cidade"
+                    id="cidade"
+                    list="lista-cidades"
+                    placeholder="Digite o nome da sua cidade..."
+                    autocomplete="off"
+                    required
+                >
+
+                <datalist id="lista-cidades">
+
+                    {% for municipio in municipios %}
+
+                        <option value="{{ municipio.nome }}">
+
+                    {% endfor %}
+
+                </datalist>
+
+                <input
+                    type="hidden"
+                    name="buscar"
+                    value="sim"
+                >
+
+                <button type="submit">
+                    Buscar ações
+                </button>
+
+            </form>
+
+        {% elif erro_cidades %}
+
+            <p class="mensagem">
+                Não foi possível carregar as cidades.
+                Tente novamente.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- RESULTADOS E PUBLICAÇÕES -->
+
+    {% if local_selecionado %}
+
+
+        <!-- AÇÕES DISPONÍVEIS -->
+
+        <div class="bloco">
+
+            <h2>🌎 Ações disponíveis</h2>
+
+            <p class="local">
+                {{ cidade_selecionada }} - {{ estado_selecionado }}
+            </p>
+
+
+            {% if projetos %}
+
+                {% for projeto in projetos %}
+
+                    <div class="acao">
+
+                        <h3>
+                            {{ projeto.titulo }}
+                        </h3>
+
+                        <p>
+                            {{ projeto.descricao }}
+                        </p>
+
+                        <p>
+                            <strong>Categoria:</strong>
+                            {{ projeto.categoria }}
+                        </p>
+
+                        <p>
+                            <strong>Data:</strong>
+                            {{ projeto.data }}
+                        </p>
+
+                        <p>
+                            <strong>Vagas disponíveis:</strong>
+                            {{ projeto.vagas }}
+                        </p>
+
+                        <p>
+                            <strong>Local:</strong>
+                            {{ projeto.cidade }} - {{ projeto.estado }}
+                        </p>
+
+
+                        <!-- FORMULÁRIO DE INTERESSE -->
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('participar', projeto_id=projeto.id) }}"
+                        >
+
+                            <label for="nome-{{ projeto.id }}">
+                                Seu nome:
+                            </label>
+
+                            <input
+                                type="text"
+                                name="nome"
+                                id="nome-{{ projeto.id }}"
+                                required
+                            >
+
+                            <label for="email-{{ projeto.id }}">
+                                Seu e-mail:
+                            </label>
+
+                            <input
+                                type="email"
+                                name="email"
+                                id="email-{{ projeto.id }}"
+                                required
+                            >
+
+                            <button type="submit">
+                                Tenho interesse!
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="vazio">
+                    Ainda não existem ações cadastradas nessa cidade.
+
+                    Que tal ser a primeira pessoa a publicar
+                    uma ação ambiental?
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- PUBLICAR UMA NOVA AÇÃO -->
+
+        <div class="bloco">
+
+            <h2>➕ Publique uma ação ambiental</h2>
+
+            <p class="subtitulo">
+                Compartilhe uma oportunidade de voluntariado
+                e convide outras pessoas para participar!
+            </p>
+
+
+            <form
+                method="POST"
+                action="{{ url_for('voluntarios') }}"
+            >
+
+                <input
+                    type="hidden"
+                    name="estado"
+                    value="{{ estado_selecionado }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="cidade"
+                    value="{{ cidade_selecionada }}"
+                >
+
+
+                <label for="titulo">
+                    Nome da ação:
+                </label>
+
+                <input
+                    type="text"
+                    name="titulo"
+                    id="titulo"
+                    placeholder="Ex: Mutirão de limpeza do parque"
+                    required
+                >
+
+
+                <label for="descricao">
+                    Descrição da ação:
+                </label>
+
+                <textarea
+                    name="descricao"
+                    id="descricao"
+                    placeholder="Explique como será a atividade..."
+                    required
+                ></textarea>
+
+
+                <label for="categoria">
+                    Categoria:
+                </label>
+
+                <select
+                    name="categoria"
+                    id="categoria"
+                    required
+                >
+
+                    <option value="">
+                        Selecione uma categoria
+                    </option>
+
+                    <option value="Plantio de árvores">
+                        Plantio de árvores
+                    </option>
+
+                    <option value="Limpeza ambiental">
+                        Limpeza ambiental
+                    </option>
+
+                    <option value="Proteção animal">
+                        Proteção animal
+                    </option>
+
+                    <option value="Reciclagem">
+                        Reciclagem
+                    </option>
+
+                    <option value="Educação ambiental">
+                        Educação ambiental
+                    </option>
+
+                    <option value="Conservação da natureza">
+                        Conservação da natureza
+                    </option>
+
+                    <option value="Outros">
+                        Outros
+                    </option>
+
+                </select>
+
+
+                <label for="data">
+                    Data da ação:
+                </label>
+
+                <input
+                    type="date"
+                    name="data"
+                    id="data"
+                    required
+                >
+
+
+                <label for="vagas">
+                    Quantidade de vagas:
+                </label>
+
+                <input
+                    type="number"
+                    name="vagas"
+                    id="vagas"
+                    min="1"
+                    placeholder="Ex: 15"
+                    required
+                >
+
+
+                <label for="contato">
+                    E-mail para contato:
+                </label>
+
+                <input
+                    type="email"
+                    name="contato"
+                    id="contato"
+                    placeholder="exemplo@email.com"
+                    required
+                >
+
+
+                <button type="submit">
+                    Publicar ação
+                </button>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+</div>
+</div>
+{% endblock %}

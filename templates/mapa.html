@@ -1,0 +1,102 @@
+{#
+  ====================================================================
+  MAPA DE RISCO (modelo "Dashboard", visual inspirado no Windy.com)
+  O mapa do Folium ocupa a tela toda e os cards de vidro flutuam por cima.
+
+  Variáveis que a rota "/mapa" deve mandar no render_template:
+    - mapa    : o HTML do mapa Folium -> mapa._repr_html_()
+    - cidade  : (opcional) nome da cidade, aparece no topo
+    - alertas : (opcional, ainda não usado) lista de dicionários, um por alerta. Exemplo:
+          alertas = [
+              {"nivel": "atencao", "titulo": "Chuvas intensas",
+               "descricao": "Até 50 mm/dia. Fonte: INMET"},
+          ]
+      "nivel" precisa ser um destes: normal, atencao, alerta, maximo
+  ====================================================================
+#}
+{% extends "base.html" %}
+
+{% block titulo %}Mapa de Risco{% if cidade %} - {{ cidade }}{% endif %} | Clima Seguro{% endblock %}
+
+{% block conteudo %}
+
+{# Dicionário que traduz o nível para o texto da etiqueta #}
+{% set nomes_nivel = {
+    "normal":  "Normal",
+    "atencao": "Atenção",
+    "alerta":  "Alerta",
+    "maximo":  "Alerta máximo",
+} %}
+
+<!-- ============ O MAPA (fundo da página) ============ -->
+<div class="area-mapa">
+    {#
+      "|safe" diz ao Flask: "pode colocar esse HTML como HTML de verdade".
+      Sem o |safe, o Flask mostraria o código do mapa como texto.
+    #}
+    {% if mapa %}
+        {{ mapa|safe }}
+    {% else %}
+        <div class="d-flex h-100 align-items-center justify-content-center text-suave">
+            O mapa ainda não foi enviado pela rota (variável "mapa").
+        </div>
+    {% endif %}
+</div>
+
+<!-- ============ CARDS DE PREVISÃO (em cima, à esquerda) ============ -->
+<div class="painel-flutuante painel-topo">
+    <div class="vidro px-3 py-2 mb-2 d-inline-block">
+        <i class="bi bi-geo-alt-fill text-destaque"></i>
+        <strong>{{ cidade or "Sua cidade" }}</strong>
+        <span class="text-suave small ms-1">chuva prevista para hoje</span>
+    </div>
+</div>
+
+<!-- ============ PAINEL DE ALERTAS (lado direito) ============ -->
+<aside class="painel-flutuante painel-lateral">
+    <div class="vidro p-3">
+        <h2 class="h6 text-uppercase text-suave mb-3">
+            <i class="bi bi-exclamation-octagon text-destaque"></i> Alertas ativos
+        </h2>
+
+        {% if alertas %}
+            {% for alerta in alertas %}
+            {# A classe do nível (ex.: "atencao") pinta a borda esquerda e a etiqueta #}
+            <div class="vidro card-alerta {{ alerta.nivel }}">
+                <span class="badge badge-nivel {{ alerta.nivel }} mb-2">
+                    {{ nomes_nivel.get(alerta.nivel, alerta.nivel) }}
+                </span>
+                <h3 class="h6 mb-1">{{ alerta.titulo }}</h3>
+                <p class="small text-suave mb-0">{{ alerta.descricao }}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            {# Sem alertas: mostra um card verde de "tudo normal" #}
+            <div class="vidro card-alerta normal">
+                <span class="badge badge-nivel normal mb-2">Normal</span>
+                <h3 class="h6 mb-1">Nenhum alerta no momento</h3>
+                <p class="small text-suave mb-0">Continue acompanhando a Defesa Civil.</p>
+            </div>
+        {% endif %}
+
+        <!-- Telefones úteis (como no AlertaBlu) -->
+        <hr class="border-secondary">
+        <p class="small mb-1"><i class="bi bi-telephone-fill text-destaque"></i> Defesa Civil: <strong>199</strong></p>
+        <p class="small mb-0"><i class="bi bi-telephone-fill text-destaque"></i> Bombeiros: <strong>193</strong></p>
+    </div>
+</aside>
+
+<!-- ============ LEGENDA DAS CORES (embaixo, à esquerda) ============ -->
+<div class="painel-flutuante painel-rodape">
+    <div class="vidro p-3 legenda small">
+        {# As mesmas faixas de chuva do get_color_polygon (poligon_file.py) #}
+        <div class="fw-bold mb-2">Chuva prevista hoje</div>
+        <div><span class="bolinha" style="background:green"></span>Menos de 20 mm</div>
+        <div><span class="bolinha" style="background:yellow"></span>20 a 50 mm</div>
+        <div><span class="bolinha" style="background:orange"></span>50 a 100 mm</div>
+        <div><span class="bolinha" style="background:red"></span>100 mm ou mais</div>
+        <div><span class="bolinha" style="background:gray"></span>Sem dados</div>
+    </div>
+</div>
+
+{% endblock %}
