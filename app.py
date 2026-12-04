@@ -1,7 +1,12 @@
 from flask import (Flask, render_template, request, redirect,
                    url_for, flash, session)
 import requests
-from voluntarios import carregar_projetos, salvar_projeto, salvar_inscricao
+from voluntarios import (
+    carregar_projetos,
+    salvar_projeto,
+    salvar_inscricao,
+    enviar_email
+)
 import city_position
 import poligon_file
 
@@ -233,9 +238,17 @@ def participar(projeto_id):
             "email": email
         }
 
-        salvar_inscricao(inscricao)  # Salva a inscrição
+        salvar_inscricao(inscricao)
 
-        flash("Sua inscrição foi registrada!")  # Confirma a inscrição
+        try:
+            enviar_email(projeto_encontrado, nome, email)
+
+            flash("Inscrição registrada e enviada ao criador da ação!")
+
+        except Exception as erro:
+            print("Erro ao enviar e-mail:", erro)
+
+            flash("Inscrição registrada, mas não foi possível enviá-la.")
 
     return redirect(url_for("voluntarios"))  # Volta para a página
 
@@ -267,3 +280,4 @@ def mapa():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
