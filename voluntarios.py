@@ -1,6 +1,8 @@
 import json
 import os
 import uuid
+import smtplib
+from email.message import EmailMessage
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
 
@@ -52,3 +54,28 @@ def salvar_inscricao(inscricao):
     inscricoes.append(inscricao)
 
     salvar_dados(ARQUIVO_INSCRICOES, inscricoes)
+
+
+def enviar_email(projeto, nome, email_voluntario):
+
+    mensagem = EmailMessage()
+
+    mensagem["Subject"] = "Nova inscrição no Clima Seguro!"
+    mensagem["From"] = os.getenv("EMAIL_REMETENTE")
+    mensagem["To"] = projeto["contato"]
+
+    mensagem.set_content(
+        "Olá!\n\n"
+        "Uma nova pessoa se inscreveu na sua ação!\n\n"
+        "Projeto: " + projeto["titulo"] + "\n"
+        "Voluntário: " + nome + "\n"
+        "E-mail: " + email_voluntario + "\n\n"
+        "Obrigado por fazer parte do Clima Seguro!"
+    )
+
+    remetente = os.getenv("EMAIL_REMETENTE")
+    senha = os.getenv("EMAIL_SENHA")
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as servidor:
+        servidor.login(remetente, senha)
+        servidor.send_message(mensagem)
