@@ -2,8 +2,10 @@ import json
 import os
 import uuid
 import smtplib
+from dotenv import load_dotenv
 from email.message import EmailMessage
 
+load_dotenv()
 PASTA = os.path.dirname(os.path.abspath(__file__))
 
 ARQUIVO_PROJETOS = os.path.join(PASTA, "projetos.json")
@@ -60,8 +62,14 @@ def enviar_email(projeto, nome, email_voluntario):
 
     mensagem = EmailMessage()
 
+    remetente = os.getenv("EMAIL_REMETENTE")
+    senha = os.getenv("EMAIL_SENHA")
+
+    if not remetente or not senha:
+        raise ValueError("Credenciais de e-mail não configuradas.")
+
     mensagem["Subject"] = "Nova inscrição no Clima Seguro!"
-    mensagem["From"] = os.getenv("EMAIL_REMETENTE")
+    mensagem["From"] = remetente
     mensagem["To"] = projeto["contato"]
 
     mensagem.set_content(
@@ -72,9 +80,6 @@ def enviar_email(projeto, nome, email_voluntario):
         "E-mail: " + email_voluntario + "\n\n"
         "Obrigado por fazer parte do Clima Seguro!"
     )
-
-    remetente = os.getenv("EMAIL_REMETENTE")
-    senha = os.getenv("EMAIL_SENHA")
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as servidor:
         servidor.login(remetente, senha)
