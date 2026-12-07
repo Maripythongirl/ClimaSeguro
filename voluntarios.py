@@ -1,78 +1,82 @@
+# Bibliotecas
 import json
 import os
 import uuid
 import smtplib
+
+# Importa funções
 from dotenv import load_dotenv
 from email.message import EmailMessage
 
-load_dotenv()
-PASTA = os.path.dirname(os.path.abspath(__file__))
+load_dotenv()  # Carrega os dados do arquivo .env
 
-ARQUIVO_PROJETOS = os.path.join(PASTA, "projetos.json")
-ARQUIVO_INSCRICOES = os.path.join(PASTA, "inscricoes.json")
+PASTA = os.path.dirname(os.path.abspath(__file__))  # Encontra a pasta do código
 
-
-def criar_arquivo(caminho):
-    if not os.path.exists(caminho):
-        with open(caminho, "w", encoding="utf-8") as arquivo:
-            json.dump([], arquivo)
+ARQUIVO_PROJETOS = os.path.join(PASTA, "projetos.json")  # Caminho dos projetos
+ARQUIVO_INSCRICOES = os.path.join(PASTA, "inscricoes.json")  # Caminho das inscrições
 
 
-def carregar_dados(caminho):
-    criar_arquivo(caminho)
-
-    with open(caminho, "r", encoding="utf-8") as arquivo:
-        return json.load(arquivo)
-
-
-def salvar_dados(caminho, dados):
-    with open(caminho, "w", encoding="utf-8") as arquivo:
-        json.dump(dados, arquivo, ensure_ascii=False, indent=4)
+def criar_arquivo(caminho):  # Cria o arquivo caso não exista
+    if not os.path.exists(caminho):  # Verifica se o arquivo existe
+        with open(caminho, "w", encoding="utf-8") as arquivo:  # Abre o arquivo
+            json.dump([], arquivo)  # Salva uma lista vazia
 
 
-def carregar_projetos():
+def carregar_dados(caminho):  # Carrega os dados do arquivo
+    criar_arquivo(caminho)  # Cria o arquivo se necessário
+
+    with open(caminho, "r", encoding="utf-8") as arquivo:  # Abre para leitura
+        return json.load(arquivo)  # Retorna os dados
+
+
+def salvar_dados(caminho, dados):  # Salva os dados no arquivo
+    with open(caminho, "w", encoding="utf-8") as arquivo:  # Abre para escrita
+        json.dump(dados, arquivo, ensure_ascii=False, indent=4)  # Salva os dados
+
+
+def carregar_projetos():  # Carrega os projetos
     return carregar_dados(ARQUIVO_PROJETOS)
 
 
-def carregar_inscricoes():
+def carregar_inscricoes():  # Carrega as inscrições
     return carregar_dados(ARQUIVO_INSCRICOES)
 
 
-def salvar_projeto(projeto):
-    projetos = carregar_projetos()
+def salvar_projeto(projeto):  # Salva um novo projeto
+    projetos = carregar_projetos()  # Busca os projetos salvos
 
-    projeto["id"] = uuid.uuid4().hex
+    projeto["id"] = uuid.uuid4().hex  # Cria um ID único
 
-    projetos.append(projeto)
+    projetos.append(projeto)  # Adiciona o projeto à lista
 
-    salvar_dados(ARQUIVO_PROJETOS, projetos)
-
-
-def salvar_inscricao(inscricao):
-    inscricoes = carregar_inscricoes()
-
-    inscricao["id"] = uuid.uuid4().hex
-
-    inscricoes.append(inscricao)
-
-    salvar_dados(ARQUIVO_INSCRICOES, inscricoes)
+    salvar_dados(ARQUIVO_PROJETOS, projetos)  # Salva a lista atualizada
 
 
-def enviar_email(projeto, nome, email_voluntario):
+def salvar_inscricao(inscricao):  # Salva uma nova inscrição
+    inscricoes = carregar_inscricoes()  # Busca as inscrições salvas
 
-    mensagem = EmailMessage()
+    inscricao["id"] = uuid.uuid4().hex  # Cria um ID único
 
-    remetente = os.getenv("EMAIL_REMETENTE")
-    senha = os.getenv("EMAIL_SENHA")
+    inscricoes.append(inscricao)  # Adiciona a inscrição à lista
 
-    if not remetente or not senha:
-        raise ValueError("Credenciais de e-mail não configuradas.")
+    salvar_dados(ARQUIVO_INSCRICOES, inscricoes)  # Salva a lista atualizada
 
-    mensagem["Subject"] = "Nova inscrição no Clima Seguro!"
-    mensagem["From"] = remetente
-    mensagem["To"] = projeto["contato"]
 
-    mensagem.set_content(
+def enviar_email(projeto, nome, email_voluntario):  # Envia um e-mail ao criador do projeto
+
+    mensagem = EmailMessage()  # Cria a mensagem
+
+    remetente = os.getenv("EMAIL_REMETENTE")  # Busca o e-mail no .env
+    senha = os.getenv("EMAIL_SENHA")  # Busca a senha no .env
+
+    if not remetente or not senha:  # Verifica se os dados estão configurados
+        raise ValueError("Credenciais de e-mail não configuradas.")  # Mostra um erro
+
+    mensagem["Subject"] = "Nova inscrição no Clima Seguro!"  # Assunto do e-mail
+    mensagem["From"] = remetente  # E-mail de quem envia
+    mensagem["To"] = projeto["contato"]  # E-mail de quem criou o projeto
+
+    mensagem.set_content(  # Define o texto do e-mail
         "Olá!\n\n"
         "Uma nova pessoa se inscreveu na sua ação!\n\n"
         "Projeto: " + projeto["titulo"] + "\n"
@@ -81,6 +85,6 @@ def enviar_email(projeto, nome, email_voluntario):
         "Obrigado por fazer parte do Clima Seguro!"
     )
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as servidor:
-        servidor.login(remetente, senha)
-        servidor.send_message(mensagem)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as servidor:  # Conecta ao Gmail
+        servidor.login(remetente, senha)  # Entra na conta
+        servidor.send_message(mensagem)  # Envia o e-mail
