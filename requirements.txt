@@ -1,2 +1,6 @@
 Flask==3.1.1
-requests==2.32.4
+requests==2.34.2
+geojson==3.3.0
+folium==1.0.0
+shapely==2.2.0
+python-dotenv==1.2.4
