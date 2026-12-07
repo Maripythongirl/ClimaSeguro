@@ -3,7 +3,7 @@
 > Site em Python que mostra a previsão do tempo da sua cidade, avisa quando há risco de chuva forte ou alagamento e conecta pessoas a ações voluntárias de prevenção.
 
 **Autores:** Eduardo · Mariana · Emanuel
-**Projeto:** TCC / Hackathon do curso Python Pro
+**Projeto:** Hackathon do curso Python Pro
 
 ![Página inicial do Clima Seguro](inicio.png)
 
