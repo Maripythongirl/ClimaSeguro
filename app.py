@@ -55,6 +55,7 @@ def gerar_alerta(dia):
 # 4. Página inicial
 @app.route("/")
 def inicio():
+    global region
     cidade = request.args.get("cidade", "")
     uf = request.args.get("uf", "")
 
@@ -256,6 +257,7 @@ def participar(projeto_id):
 # 5. Página do mapa
 @app.route("/mapa")
 def mapa():
+    global region
     cidade = request.args.get("cidade") or session.get("cidade")
     uf = request.args.get("uf") or session.get("uf")
 
@@ -268,8 +270,6 @@ def mapa():
     if estate is None:
         return "Estado inválido", 400
 
-    region = poligon_file.create_region(cidade, estate)
-
     if region is None or not region.get("features"):
         return "Região não encontrada", 404
 
@@ -280,4 +280,3 @@ def mapa():
 
 if __name__ == "__main__":
     app.run(debug=True)
-
